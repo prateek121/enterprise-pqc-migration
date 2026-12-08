@@ -47,4 +47,4 @@ Exit 0 means every supplied scope meets the selected documentary gate. Exit 1 me
 
 The primitive examples use [FIPS 203 (ML-KEM)](https://csrc.nist.gov/pubs/fips/203/final) and [FIPS 204 (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final). [FIPS 205 (SLH-DSA)](https://csrc.nist.gov/pubs/fips/205/final) defines another signature option. Consult current errata, platform support and the [NIST migration project](https://www.nccoe.nist.gov/projects/migration-post-quantum-cryptography) when choosing production profiles.
 
-Run `python3 -m unittest discover -v` for evidence checks. CI also runs all three cryptographic labs with OpenSSL 3.5 or newer. MIT licensed.
+Run `python3 -m unittest discover -v` for evidence checks. CI also runs the OpenSSL labs and a [bidirectional Node.js/OpenSSL ML-KEM exchange](docs/primitives.md#exchange-ml-kem-ciphertexts-between-nodejs-and-openssl). MIT licensed.

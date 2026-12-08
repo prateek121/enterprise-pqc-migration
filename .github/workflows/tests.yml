@@ -22,3 +22,11 @@ jobs:
       - run: python3 primitive_lab.py
       - run: python3 tls_lab.py
       - run: sh pki_lab.sh
+  node-kem:
+    runs-on: ubuntu-latest
+    container: node:24-trixie
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: node node_kem_lab.mjs
