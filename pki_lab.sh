@@ -60,4 +60,31 @@ EXT
     fi
     verify -purpose sslserver -attime "$rehearsal_time" renewed.pem
     echo 'PASS two days after issuance the expired leaf failed and its renewal verified'
+
+    # Revoke the superseded serial while both leaves are still within validity.
+    touch index.txt
+    cat > ca.cnf <<'CONF'
+[ca]
+default_ca = fixture
+[fixture]
+certificate = root.pem
+private_key = root.key
+database = index.txt
+default_crl_days = 1
+crl_extensions = crl
+[crl]
+authorityKeyIdentifier = keyid:always
+CONF
+    openssl ca -batch -config ca.cnf -revoke service.pem -crl_reason superseded
+    openssl ca -batch -config ca.cnf -gencrl -out issuer.crl
+    verify -purpose sslserver -crl_check -CRLfile issuer.crl renewed.pem
+    if verify -purpose sslserver -crl_check -CRLfile issuer.crl service.pem > revoked.log 2>&1; then
+        echo 'Unexpected acceptance of the revoked serial' >&2
+        exit 1
+    fi
+    if ! grep -Fq 'error 23 at 0 depth lookup: certificate revoked' revoked.log; then
+        cat revoked.log >&2
+        exit 1
+    fi
+    echo 'PASS issuer CRL rejected the superseded serial and accepted the renewal'
 )

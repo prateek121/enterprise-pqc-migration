@@ -25,7 +25,9 @@ Run `sh pki_lab.sh` with OpenSSL 3.5+ on your PATH on Linux or macOS. The lab cr
 
 The renewal rehearsal evaluates the chain two days after issuance using OpenSSL’s reference-time option. At that instant the original leaf must fail with expiry error 10 at depth zero, and a four-day renewal must pass. Both leaves use the same key, hostname, profile and issuer so that the test isolates certificate renewal. For a deployment pilot, also check which serial number each TLS terminator serves after reload.
 
-Use this fixture to rehearse a CA profile change before issuing pilot certificates. Repeat purpose checks in each relying application and record the application version, trust anchor and observed result. This offline path-validation test covers one OpenSSL implementation. TLS negotiation, revocation and hardware-backed issuance need separate pilot evidence. [OpenSSL verification options](https://docs.openssl.org/3.5/man1/openssl-verification-options/)
+At the current time both certificates are within their validity periods. The lab revokes the original serial as superseded and signs a certificate revocation list (CRL) with the ML-DSA issuer. OpenSSL must reject the original leaf with error 23 and accept the renewal using that same CRL. A pilot should also measure how long each relying application takes to receive and enforce a new list. The fixture supplies the CRL directly from disk. [OpenSSL CRL generation](https://docs.openssl.org/3.5/man1/openssl-ca/#crl-options)
+
+Use this fixture to rehearse a CA profile change before issuing pilot certificates. Repeat purpose checks in each relying application and record the application version, trust anchor and observed result. This offline path-validation test covers one OpenSSL implementation. TLS negotiation, CRL distribution and hardware-backed issuance need separate pilot evidence. [OpenSSL verification options](https://docs.openssl.org/3.5/man1/openssl-verification-options/)
 
 ## Evidence contract
 
