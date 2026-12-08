@@ -21,3 +21,4 @@ jobs:
           test "$status" = 1
       - run: python3 primitive_lab.py
       - run: python3 tls_lab.py
+      - run: sh pki_lab.sh

@@ -19,6 +19,12 @@ The staging orders connection has four current planning records. The release ver
 3. Use the [change record](docs/change-record.md) to document the baseline, client matrix, fallback policy, canary results, stop conditions and rollback owner.
 4. Run the evidence check before promotion or retirement. Retain the signed change-system decision separately. Track long-lived signatures and recovery clients before retiring legacy verification paths.
 
+### Verify a post-quantum certificate profile
+
+Run `sh pki_lab.sh` with OpenSSL 3.5+ on your PATH on Linux or macOS. The lab creates a one-day ML-DSA-65 root and a server certificate with a DNS subject alternative name in a private temporary directory. It verifies the root signature, chain, hostname and server purpose against the fixture root. Changing only the requested purpose to TLS client authentication must produce OpenSSL error 26 at the leaf. The script exits 0 when both checks behave as expected and cleans up its keys on exit.
+
+Use this fixture to rehearse a CA profile change before issuing pilot certificates. Repeat purpose checks in each relying application and record the application version, trust anchor and observed result. This offline path-validation test covers one OpenSSL implementation. TLS negotiation, revocation and hardware-backed issuance need separate pilot evidence. [OpenSSL verification options](https://docs.openssl.org/3.5/man1/openssl-verification-options/)
+
 ## Evidence contract
 
 Inventory is a JSON array. Give each product, connection leg, client cohort or signing workflow a unique `scope`, named `owner`, `environment`, exact `target` and `use` of `key_establishment` or `signature`. Record each TLS leg separately. For a new cohort or substantially changed implementation, issue a new scope or versioned target. Supply one current evidence record per scope and check. Its target, environment and use must match. Include a UTC calendar date, an explicit pass/fail outcome and lowercase SHA-256 of the reviewed artifact bytes. Store each artifact under its digest as its filename in the supplied directory. Use this tool on a trusted local evidence store. Keep real inventories and evidentiary material private.
@@ -35,4 +41,4 @@ Exit 0 means every supplied scope meets the selected documentary gate. Exit 1 me
 
 The primitive examples use [FIPS 203 (ML-KEM)](https://csrc.nist.gov/pubs/fips/203/final) and [FIPS 204 (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final). [FIPS 205 (SLH-DSA)](https://csrc.nist.gov/pubs/fips/205/final) defines another signature option. Consult current errata, platform support and the [NIST migration project](https://www.nccoe.nist.gov/projects/migration-post-quantum-cryptography) when choosing production profiles.
 
-Run `python3 -m unittest discover -v` for evidence checks. CI also runs both cryptographic labs with OpenSSL 3.5 or newer. MIT licensed.
+Run `python3 -m unittest discover -v` for evidence checks. CI also runs all three cryptographic labs with OpenSSL 3.5 or newer. MIT licensed.
