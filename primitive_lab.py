@@ -48,6 +48,15 @@ def run_lab(openssl="openssl"):
         if len(sender) != 32 or not hmac.compare_digest(sender, recipient):
             raise ValueError("ML-KEM-768 shared secret comparison failed")
 
+        altered = bytearray((work / "ciphertext").read_bytes())
+        altered[0] ^= 1
+        (work / "altered.ciphertext").write_bytes(altered)
+        invoke("pkeyutl", "-decap", "-inkey", "recipient.key",
+               "-in", "altered.ciphertext", "-out", "altered.secret")
+        other = (work / "altered.secret").read_bytes()
+        if len(other) != 32 or hmac.compare_digest(other, sender):
+            raise ValueError("altered ML-KEM ciphertext did not yield a distinct 32-byte secret")
+
         keys("ML-DSA-65", "signer")
         message = work / "message"
         message.write_bytes(b"Approve sample migration v1\n")
@@ -72,6 +81,7 @@ def main():
         return 1
     print(version)
     print("PASS ML-KEM-768 encapsulation and decapsulation produced matching 32-byte secrets")
+    print("PASS a same-length altered ciphertext produced a different 32-byte secret")
     print("PASS ML-DSA-65 verified the original message and rejected the changed message")
     return 0
 
