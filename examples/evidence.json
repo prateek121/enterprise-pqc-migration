@@ -1,0 +1,42 @@
+[
+  {
+    "scope": "orders/edge-to-origin/pilot",
+    "use": "key_establishment",
+    "target": "X25519MLKEM768",
+    "environment": "staging",
+    "check": "inventory",
+    "outcome": "pass",
+    "date": "2026-12-01",
+    "sha256": "55eb704a0a3aba818d22fdeb96f0b939f8c199b2bf066e21d98a76dc3afdb645"
+  },
+  {
+    "scope": "orders/edge-to-origin/pilot",
+    "use": "key_establishment",
+    "target": "X25519MLKEM768",
+    "environment": "staging",
+    "check": "baseline",
+    "outcome": "pass",
+    "date": "2026-12-01",
+    "sha256": "e784474107c7aad5b2393592690cb74a1a2a7ba076d6d5d59c66d832c29e7d7a"
+  },
+  {
+    "scope": "orders/edge-to-origin/pilot",
+    "use": "key_establishment",
+    "target": "X25519MLKEM768",
+    "environment": "staging",
+    "check": "dependency_review",
+    "outcome": "pass",
+    "date": "2026-12-01",
+    "sha256": "c408a8aabac983aa42564560e393754a1ed8cce9ce72ee68bc0f7582a0e9ccef"
+  },
+  {
+    "scope": "orders/edge-to-origin/pilot",
+    "use": "key_establishment",
+    "target": "X25519MLKEM768",
+    "environment": "staging",
+    "check": "pilot_plan",
+    "outcome": "pass",
+    "date": "2026-12-01",
+    "sha256": "244bb9960eb500e301f6dcd1b759756067e465bd26a3c105a6ad0f41af25eda5"
+  }
+]

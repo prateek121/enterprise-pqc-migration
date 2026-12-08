@@ -1,0 +1,2 @@
+SYNTHETIC EXAMPLE
+Fixture plan: enable hybrid on staging only, monitor negotiation and errors; rollback to previous config on regression.

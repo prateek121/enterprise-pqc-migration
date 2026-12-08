@@ -1,0 +1,23 @@
+name: Enterprise PQC acceptance
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    container: debian:trixie-slim
+    steps:
+      - name: Install distro Python and OpenSSL
+        run: apt-get update -qq && apt-get install -y --no-install-recommends python3 openssl git ca-certificates
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -v
+      - name: Check documented planning fixture
+        shell: bash
+        run: |
+          status=0
+          python3 migration_review.py examples/inventory.json examples/evidence.json examples/artifacts --stage plan --max-days 30 --as-of 2026-12-08 || status=$?
+          test "$status" = 1
+      - run: python3 primitive_lab.py
+      - run: python3 tls_lab.py

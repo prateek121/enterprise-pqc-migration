@@ -1,0 +1,16 @@
+[
+  {
+    "scope": "orders/edge-to-origin/pilot",
+    "owner": "Platform PKI",
+    "use": "key_establishment",
+    "target": "X25519MLKEM768",
+    "environment": "staging"
+  },
+  {
+    "scope": "releases/offline-verifier/pilot",
+    "owner": "Release Engineering",
+    "use": "signature",
+    "target": "ML-DSA-65",
+    "environment": "staging"
+  }
+]
