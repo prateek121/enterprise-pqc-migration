@@ -36,28 +36,28 @@ EXT
         openssl verify -trusted root.pem -x509_strict -check_ss_sig \
             -verify_hostname service.invalid "$@"
     }
+    expect_rejection() {
+        expected=$1
+        shift
+        if verify "$@" > rejected.log 2>&1; then
+            echo "Unexpected acceptance (expected $expected)" >&2
+            exit 1
+        fi
+        if ! grep -Fq "$expected" rejected.log; then
+            cat rejected.log >&2
+            exit 1
+        fi
+    }
     verify -purpose sslserver service.pem
-    if verify -purpose sslclient service.pem > rejected.log 2>&1; then
-        echo 'Unexpected acceptance for TLS client authentication' >&2
-        exit 1
-    fi
-    if ! grep -Fq 'error 26 at 0 depth lookup: unsuitable certificate purpose' rejected.log; then
-        cat rejected.log >&2
-        exit 1
-    fi
+    expect_rejection 'error 26 at 0 depth lookup: unsuitable certificate purpose' \
+        -purpose sslclient service.pem
     echo 'PASS ML-DSA chain accepted for server authentication and rejected for client authentication'
 
     # Evaluate both certificates at one reference time without changing the clock.
     now=$(date +%s)
     rehearsal_time=$((now + 2 * 86400))
-    if verify -purpose sslserver -attime "$rehearsal_time" service.pem > expired.log 2>&1; then
-        echo 'Unexpected acceptance of the expired service certificate' >&2
-        exit 1
-    fi
-    if ! grep -Fq 'error 10 at 0 depth lookup: certificate has expired' expired.log; then
-        cat expired.log >&2
-        exit 1
-    fi
+    expect_rejection 'error 10 at 0 depth lookup: certificate has expired' \
+        -purpose sslserver -attime "$rehearsal_time" service.pem
     verify -purpose sslserver -attime "$rehearsal_time" renewed.pem
     echo 'PASS two days after issuance the expired leaf failed and its renewal verified'
 
@@ -78,13 +78,16 @@ CONF
     openssl ca -batch -config ca.cnf -revoke service.pem -crl_reason superseded
     openssl ca -batch -config ca.cnf -gencrl -out issuer.crl
     verify -purpose sslserver -crl_check -CRLfile issuer.crl renewed.pem
-    if verify -purpose sslserver -crl_check -CRLfile issuer.crl service.pem > revoked.log 2>&1; then
-        echo 'Unexpected acceptance of the revoked serial' >&2
-        exit 1
-    fi
-    if ! grep -Fq 'error 23 at 0 depth lookup: certificate revoked' revoked.log; then
-        cat revoked.log >&2
-        exit 1
-    fi
+    expect_rejection 'error 23 at 0 depth lookup: certificate revoked' \
+        -purpose sslserver -crl_check -CRLfile issuer.crl service.pem
     echo 'PASS issuer CRL rejected the superseded serial and accepted the renewal'
+
+    # The renewed leaf is valid at day two, but the original one-day CRL is stale.
+    expect_rejection 'error 3 at 0 depth lookup: unable to get certificate CRL' \
+        -purpose sslserver -attime "$rehearsal_time" -crl_check renewed.pem
+    expect_rejection 'error 12 at 0 depth lookup: CRL has expired' \
+        -purpose sslserver -attime "$rehearsal_time" -crl_check -CRLfile issuer.crl renewed.pem
+    openssl ca -batch -config ca.cnf -gencrl -crldays 3 -out longer-lived.crl
+    verify -purpose sslserver -attime "$rehearsal_time" -crl_check -CRLfile longer-lived.crl renewed.pem
+    echo 'PASS mandatory revocation checks rejected missing and stale CRLs and accepted a current CRL'
 )

@@ -27,6 +27,8 @@ The renewal rehearsal evaluates the chain two days after issuance using OpenSSLâ
 
 At the current time both certificates are within their validity periods. The lab revokes the original serial as superseded and signs a certificate revocation list (CRL) with the ML-DSA issuer. OpenSSL must reject the original leaf with error 23 and accept the renewal using that same CRL. A pilot should also measure how long each relying application takes to receive and enforce a new list. The fixture supplies the CRL directly from disk. [OpenSSL CRL generation](https://docs.openssl.org/3.5/man1/openssl-ca/#crl-options)
 
+For clients that require revocation checks, the lab also tests an offline-cache failure. At the same two-day reference time, the renewed certificate fails with error 3 when the CRL is missing and error 12 when the cached one-day CRL has expired. It passes with a three-day CRL signed by the same issuer over the same revocation records. In an enterprise pilot, record how your client handles each case and when its cache refreshes. [OpenSSL verification errors](https://docs.openssl.org/3.5/man3/X509_STORE_CTX_get_error/#error-codes)
+
 Use this fixture to rehearse a CA profile change before issuing pilot certificates. Repeat purpose checks in each relying application and record the application version, trust anchor and observed result. This offline path-validation test covers one OpenSSL implementation. TLS negotiation, CRL distribution and hardware-backed issuance need separate pilot evidence. [OpenSSL verification options](https://docs.openssl.org/3.5/man1/openssl-verification-options/)
 
 ## Evidence contract
