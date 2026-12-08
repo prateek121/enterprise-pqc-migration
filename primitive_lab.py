@@ -24,7 +24,7 @@ def run_lab(openssl="openssl"):
             )
             if expect_rejection:
                 if result.returncode != 1 or b"Signature Verification Failure" not in result.stdout:
-                    raise ValueError("changed-message check did not produce a signature rejection")
+                    raise ValueError("negative signature check did not produce a verification failure")
             elif result.returncode:
                 raise ValueError(f"OpenSSL {args[0]} failed; check version and enabled algorithms")
             return result.stdout
@@ -60,13 +60,16 @@ def run_lab(openssl="openssl"):
         keys("ML-DSA-65", "signer")
         message = work / "message"
         message.write_bytes(b"Approve sample migration v1\n")
+        release_context = ("-pkeyopt", "context-string:example-release-v1")
         invoke("pkeyutl", "-sign", "-rawin", "-inkey", "signer.key",
-               "-in", "message", "-out", "signature")
+               "-in", "message", "-out", "signature", *release_context)
         verify = ("pkeyutl", "-verify", "-rawin", "-pubin", "-inkey", "signer.pub",
                   "-in", "message", "-sigfile", "signature")
-        invoke(*verify)
-        message.write_bytes(b"Approve sample migration v2\n")
+        invoke(*verify, *release_context)
+        invoke(*verify, "-pkeyopt", "context-string:example-staging-v1", expect_rejection=True)
         invoke(*verify, expect_rejection=True)
+        message.write_bytes(b"Approve sample migration v2\n")
+        invoke(*verify, *release_context, expect_rejection=True)
     return match.group(0)
 
 
@@ -83,6 +86,7 @@ def main():
     print("PASS ML-KEM-768 encapsulation and decapsulation produced matching 32-byte secrets")
     print("PASS a same-length altered ciphertext produced a different 32-byte secret")
     print("PASS ML-DSA-65 verified the original message and rejected the changed message")
+    print("PASS the release signature failed verification with a different or omitted context")
     return 0
 
 
