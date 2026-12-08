@@ -68,6 +68,19 @@ def run_lab(openssl="openssl"):
         invoke(*verify, *release_context)
         invoke(*verify, "-pkeyopt", "context-string:example-staging-v1", expect_rejection=True)
         invoke(*verify, expect_rejection=True)
+        # During key rollover, both keys may exist in verifier caches.
+        keys("ML-DSA-65", "successor")
+        invoke("pkeyutl", "-sign", "-rawin", "-inkey", "successor.key",
+               "-in", "message", "-out", "successor.sig", *release_context)
+        for public_key, signature, reject in (
+            ("successor.pub", "successor.sig", False),
+            ("signer.pub", "successor.sig", True),
+            ("successor.pub", "signature", True),
+        ):
+            invoke("pkeyutl", "-verify", "-rawin", "-pubin", "-inkey", public_key,
+                   "-in", "message", "-sigfile", signature, *release_context,
+                   expect_rejection=reject)
+
         message.write_bytes(b"Approve sample migration v2\n")
         invoke(*verify, *release_context, expect_rejection=True)
     return match.group(0)
@@ -87,6 +100,7 @@ def main():
     print("PASS a same-length altered ciphertext produced a different 32-byte secret")
     print("PASS ML-DSA-65 verified the original message and rejected the changed message")
     print("PASS the release signature failed verification with a different or omitted context")
+    print("PASS both rollover keys verified their own signatures and rejected the other signer")
     return 0
 
 

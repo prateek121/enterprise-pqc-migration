@@ -10,7 +10,7 @@ If Python finds an older system OpenSSL, supply the intended executable directly
 
 The recipient generates an ML-KEM-768 key pair. A sender encapsulates with its public key, and the recipient decapsulates with its private key. The lab requires both 32-byte shared secrets to match. It then generates a separate ML-DSA-65 signing key, signs a sample message and verifies the signature with the public key. Finally it changes one byte and requires an explicit signature verification failure.
 
-Exit 0 and four PASS lines indicate successful execution. A missing algorithm, mismatched secret, verification error, or unexpectedly accepted modification fails the run. Output contains the version and check results. Each run uses a new owner-only temporary directory and restrictive OpenSSL file permissions. Normal completion and handled failures remove the temporary directory. Run the lab on a trusted machine with an appropriate local temporary-files policy.
+Exit 0 and five PASS lines indicate successful execution. A missing algorithm, mismatched secret, verification error, or unexpectedly accepted modification fails the run. Output contains the version and check results. Each run uses a new owner-only temporary directory and restrictive OpenSSL file permissions. Normal completion and handled failures remove the temporary directory. Run the lab on a trusted machine with an appropriate local temporary-files policy.
 
 These operations establish local primitive availability. TLS negotiation, peer interoperability, authenticated identity, protocol composition and production key storage require separate validation.
 
@@ -23,3 +23,9 @@ The lab flips one bit of its own ciphertext, keeps the length intact and repeats
 The signing fixture supplies the exact ASCII context `example-release-v1`. With the same message, signature and public key, the verifier accepts that context and rejects both `example-staging-v1` and the default empty context. A separate test changes the message while retaining the correct context. This distinguishes a context mismatch from a damaged artifact.
 
 For a signing format that supports ML-DSA contexts, document the exact context bytes and how each verifier obtains the expected value from its trusted profile. Include older and offline verifiers in acceptance testing. Follow the existing format's context rules when integrating with a real signing system. This fixture exercises a single OpenSSL implementation; it does not establish interoperability with your release service or HSM. [OpenSSL ML-DSA signature parameters](https://docs.openssl.org/3.5/man7/EVP_SIGNATURE-ML-DSA/)
+
+## Signing-key rollover rehearsal
+
+The lab signs the same release bytes with two independently generated ML-DSA-65 keys using the same context. It checks all four public-key and signature combinations. Each matching pair must verify, and both crossed pairs must produce an explicit verification failure. This isolates signer identity from changes to the artifact, algorithm or context.
+
+For a release pilot, distribute the successor public key through your authenticated trust-update channel before switching signers. Run a successor-signed canary against each supported verifier, including one restored from an older offline image. Record the trust-store version and which signer each verifier accepted. After retirement, separately test the product’s policy for archived releases and new releases signed by the retired key. A matching signature can still verify mathematically after a key leaves the trust store. This lab exercises key matching only. [OpenSSL signature verification](https://docs.openssl.org/3.5/man1/openssl-pkeyutl/)
