@@ -51,20 +51,25 @@ def run(binary):
         with log.open("wb") as output:
             server = subprocess.Popen([binary, "s_server", "-accept", "127.0.0.1:0",
                                        "-cert", "cert.pem", "-key", "key.pem", "-tls1_3",
-                                       "-groups", GROUP, "-www", "-naccept", "2"],
+                                       "-groups", GROUP, "-www", "-naccept", "3"],
                                       cwd=directory, stdin=subprocess.DEVNULL,
                                       stdout=output, stderr=subprocess.STDOUT)
             try:
                 address = endpoint(server, log)
                 client = ["s_client", "-connect", address, "-servername", "localhost",
-                          "-verify_hostname", "localhost", "-verify_return_error", "-CAfile", "cert.pem",
+                          "-verify_return_error", "-CAfile", "cert.pem",
                           "-no-CApath", "-no-CAstore", "-tls1_3", "-brief"]
-                success = invoke(binary, [*client, "-groups", GROUP], directory)
+                success = invoke(binary, [*client, "-verify_hostname", "localhost", "-groups", GROUP], directory)
                 group = re.search(r"^(?:Negotiated TLS1\.3 group|Server Temp Key):\s*"
                                   r"(X25519MLKEM768)\b", success.stdout, re.MULTILINE | re.IGNORECASE)
                 if not group or "Protocol version: TLSv1.3" not in success.stdout or "Verification: OK" not in success.stdout:
                     raise ValueError("missing authenticated hybrid handshake evidence: " + success.stdout)
-                failure = invoke(binary, [*client, "-groups", "X25519"], directory, check=False)
+                wrong_host = invoke(binary, [*client, "-verify_hostname", "other.invalid",
+                                             "-groups", GROUP], directory, check=False)
+                if not wrong_host.returncode or "hostname mismatch" not in wrong_host.stdout.lower():
+                    raise ValueError("unable to verify hostname rejection: " + wrong_host.stdout)
+                failure = invoke(binary, [*client, "-verify_hostname", "localhost",
+                                          "-groups", "X25519"], directory, check=False)
                 server.wait(timeout=TIMEOUT)
                 if (not failure.returncode or "alert handshake failure" not in failure.stdout.lower()
                         or "no suitable key share" not in log.read_text(errors="replace").lower()):
@@ -75,7 +80,7 @@ def run(binary):
                 server.wait()
         return {"openssl": version, "protocol": "TLSv1.3", "negotiated_group": group.group(1),
                 "verified_hostname": "localhost", "certificate": "ECDSA P-256",
-                "classical_only_client": "rejected", "server_reason": "no suitable key share"}
+                "wrong_hostname": "rejected", "classical_only_client": "rejected", "server_reason": "no suitable key share"}
 
 
 def main():
