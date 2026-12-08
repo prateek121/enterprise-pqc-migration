@@ -21,7 +21,9 @@ The staging orders connection has four current planning records. The release ver
 
 ### Verify a post-quantum certificate profile
 
-Run `sh pki_lab.sh` with OpenSSL 3.5+ on your PATH on Linux or macOS. The lab creates a one-day ML-DSA-65 root and a server certificate with a DNS subject alternative name in a private temporary directory. It verifies the root signature, chain, hostname and server purpose against the fixture root. Changing only the requested purpose to TLS client authentication must produce OpenSSL error 26 at the leaf. The script exits 0 when both checks behave as expected and cleans up its keys on exit.
+Run `sh pki_lab.sh` with OpenSSL 3.5+ on your PATH on Linux or macOS. The lab creates a seven-day ML-DSA-65 root and a one-day server certificate with a DNS subject alternative name in a private temporary directory. It verifies the root signature, chain, hostname and server purpose against the fixture root. Changing only the requested purpose to TLS client authentication must produce OpenSSL error 26 at the leaf. The script exits 0 when all checks behave as expected and cleans up its keys on exit.
+
+The renewal rehearsal evaluates the chain two days after issuance using OpenSSL’s reference-time option. At that instant the original leaf must fail with expiry error 10 at depth zero, and a four-day renewal must pass. Both leaves use the same key, hostname, profile and issuer so that the test isolates certificate renewal. For a deployment pilot, also check which serial number each TLS terminator serves after reload.
 
 Use this fixture to rehearse a CA profile change before issuing pilot certificates. Repeat purpose checks in each relying application and record the application version, trust anchor and observed result. This offline path-validation test covers one OpenSSL implementation. TLS negotiation, revocation and hardware-backed issuance need separate pilot evidence. [OpenSSL verification options](https://docs.openssl.org/3.5/man1/openssl-verification-options/)
 
