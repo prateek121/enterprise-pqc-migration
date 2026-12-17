@@ -1,0 +1,67 @@
+name: enterprise-pqc-migration
+description: Check post-quantum migration evidence
+inputs:
+  inventory:
+    description: "Inventory JSON file"
+    required: true
+  evidence:
+    description: "Evidence JSON file"
+    required: true
+  artifacts:
+    description: "Evidence artifact directory"
+    required: true
+  stage:
+    description: "plan, rollout or retire"
+    required: true
+  max_days:
+    description: "Maximum age in days"
+    required: true
+  as_of:
+    description: "Optional UTC date in YYYY-MM-DD format"
+    required: false
+  fail_on_findings:
+    description: "Fail when the tool returns findings"
+    default: "true"
+outputs:
+  status:
+    description: "0 for clean or 1 for findings"
+    value: ${{ steps.check.outputs.status }}
+  report:
+    description: "Path to the JSON report on this runner"
+    value: ${{ steps.check.outputs.report }}
+runs:
+  using: composite
+  steps:
+    - id: check
+      shell: bash
+      env:
+        INPUT_INVENTORY: ${{ inputs.inventory }}
+        INPUT_EVIDENCE: ${{ inputs.evidence }}
+        INPUT_ARTIFACTS: ${{ inputs.artifacts }}
+        INPUT_STAGE: ${{ inputs.stage }}
+        INPUT_MAX_DAYS: ${{ inputs.max_days }}
+        INPUT_AS_OF: ${{ inputs.as_of }}
+        FAIL_ON_FINDINGS: ${{ inputs.fail_on_findings }}
+      run: |
+        set -eu
+        case "$FAIL_ON_FINDINGS" in
+          true|false) ;;
+          *) echo 'fail_on_findings must be true or false' >&2; exit 2 ;;
+        esac
+        report=$(mktemp "$RUNNER_TEMP/enterprise-pqc-migration.XXXXXXXX")
+        status=0
+        args=(--stage "$INPUT_STAGE" --max-days "$INPUT_MAX_DAYS")
+        if [[ -n "$INPUT_AS_OF" ]]; then
+          args+=(--as-of "$INPUT_AS_OF")
+        fi
+        python3 -I "$GITHUB_ACTION_PATH/migration_review.py" "${args[@]}" -- "$INPUT_INVENTORY" "$INPUT_EVIDENCE" "$INPUT_ARTIFACTS" > "$report" || status=$?
+        if [[ "$status" -gt 1 || ! -s "$report" ]]; then
+          echo 'Check failed to produce a report' >&2
+          exit 2
+        fi
+        echo "status=$status" >> "$GITHUB_OUTPUT"
+        echo "report=$report" >> "$GITHUB_OUTPUT"
+        echo "Check status $status (0 clean, 1 findings)"
+        if [[ "$FAIL_ON_FINDINGS" == true ]]; then
+          exit "$status"
+        fi

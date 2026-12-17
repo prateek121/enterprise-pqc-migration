@@ -12,6 +12,51 @@ python3 migration_review.py examples/inventory.json examples/evidence.json examp
 
 The staging orders connection has four current planning records. The release verifier has none. The command prints both scopes and exits 1 as expected. Change the stage to `rollout` to see the missing interoperability, negative-test, rollback and approval evidence. The sample dates are fixed for repeatability.
 
+## Install
+
+Run the following in a Python 3.9+ virtual environment on Linux or macOS.
+
+```bash
+python3 -m pip install "git+https://github.com/prateek121/enterprise-pqc-migration.git@v1.0.0"
+pqc-review --help
+```
+
+The wheel also provides `pqc-primitive-lab` and `pqc-tls-lab` for OpenSSL 3.5+. The shell and Node.js labs are in the repository.
+
+## GitHub Actions
+
+Save this as `.github/workflows/enterprise-pqc-migration.yml`. Replace the example paths with files from your checkout. Remove the fixed sample date to evaluate evidence as of today.
+
+```yaml
+name: Check post-quantum migration evidence
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: prateek121/enterprise-pqc-migration@v1.0.0
+        id: review
+        with:
+          inventory: "examples/inventory.json"
+          evidence: "examples/evidence.json"
+          artifacts: "examples/artifacts"
+          stage: "plan"
+          max_days: "30"
+          as_of: "2026-12-08"
+          fail_on_findings: "false"
+      - name: Read report
+        env:
+          REPORT: ${{ steps.review.outputs.report }}
+        run: python3 -m json.tool "$REPORT" > /dev/null
+```
+
+The action runs locally on the runner. Read `steps.review.outputs.report` in a later step in the same job for the JSON file path. Status `0` means clean and `1` means findings. Findings fail the step by default. Set `fail_on_findings: "false"` to continue and inspect `steps.review.outputs.status`. Invalid inputs still fail.
+
 ## Implementation and rollout
 
 1. Start with the [enterprise runbook](docs/enterprise-runbook.md) to inventory data flows, trust boundaries, vendor dependencies and confidentiality lifetimes. Assign owners and prioritize pilots.

@@ -1,0 +1,23 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "enterprise-pqc-migration"
+version = "1.0.0"
+description = "Check post-quantum migration evidence"
+requires-python = ">=3.9"
+license = {file = "LICENSE"}
+
+[project.scripts]
+pqc-review = "enterprise_pqc_migration.migration_review:main"
+pqc-primitive-lab = "enterprise_pqc_migration.primitive_lab:main"
+pqc-tls-lab = "enterprise_pqc_migration.tls_lab:main"
+
+[tool.hatch.build.targets.wheel]
+bypass-selection = true
+
+[tool.hatch.build.targets.wheel.force-include]
+"migration_review.py" = "enterprise_pqc_migration/migration_review.py"
+"primitive_lab.py" = "enterprise_pqc_migration/primitive_lab.py"
+"tls_lab.py" = "enterprise_pqc_migration/tls_lab.py"
