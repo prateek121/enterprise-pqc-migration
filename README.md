@@ -12,6 +12,16 @@ python3 migration_review.py examples/inventory.json examples/evidence.json examp
 
 The staging orders connection has four current planning records. The release verifier has none. The command prints both scopes and exits 1 as expected. Change the stage to `rollout` to see the missing interoperability, negative-test, rollback and approval evidence. The sample dates are fixed for repeatability.
 
+## Check a CycloneDX cryptography inventory
+
+Is every algorithm component in a local cryptography bill of materials (CBOM) assigned to a migration scope? Try the included example.
+
+```sh
+python3 migration_review.py examples/cbom-inventory.json examples/evidence.json examples/artifacts --stage plan --max-days 30 --as-of 2026-12-08 --cbom examples/cbom.json
+```
+
+The documented scope passes planning. A second X25519 component, `worker-kex`, has no mapping. The command lists it in `cbom.unmapped` and exits 1. See the [CBOMkit integration and reproducible comparison](docs/cbom.md) for matching rules and limitations.
+
 ## Install
 
 Run the following in a Python 3.9+ virtual environment on Linux or macOS.
