@@ -1,0 +1,64 @@
+{
+  "manifest_version": "0.4",
+  "name": "enterprise-pqc-migration",
+  "version": "1.1.0",
+  "display_name": "Enterprise PQC Evidence Review",
+  "description": "Summarize gaps in local PQC migration evidence by stage and check.",
+  "author": {
+    "name": "prateek121"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/prateek121/enterprise-pqc-migration",
+  "server": {
+    "type": "uv",
+    "entry_point": "start.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "${__dirname}",
+        "start.py",
+        "${user_config.inventory}",
+        "${user_config.evidence}",
+        "${user_config.artifacts}",
+        "--stage",
+        "${user_config.stage}",
+        "--max-days",
+        "${user_config.days}"
+      ]
+    }
+  },
+  "user_config": {
+    "inventory": {
+      "type": "file",
+      "title": "Scope inventory JSON",
+      "description": "Scope inventory JSON",
+      "required": true
+    },
+    "evidence": {
+      "type": "file",
+      "title": "Evidence JSON",
+      "description": "Evidence JSON",
+      "required": true
+    },
+    "artifacts": {
+      "type": "directory",
+      "title": "Evidence artifact directory",
+      "description": "Evidence artifact directory",
+      "required": true
+    },
+    "stage": {
+      "type": "string",
+      "title": "Stage (plan, rollout or retire)",
+      "description": "Stage (plan, rollout or retire)",
+      "required": true
+    },
+    "days": {
+      "type": "string",
+      "title": "Maximum evidence age in days",
+      "description": "Maximum evidence age in days",
+      "required": true
+    }
+  }
+}

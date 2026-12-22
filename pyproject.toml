@@ -1,15 +1,27 @@
 [build-system]
-requires = ["hatchling>=1.24"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
 name = "enterprise-pqc-migration"
-version = "1.0.0"
-description = "Check post-quantum migration evidence"
+version = "1.1.0"
+description = "Check PQC migration evidence and CycloneDX CBOM coverage"
+readme = "README.md"
+keywords = ["mcp", "security", "pqc", "cbom", "cyclonedx"]
 requires-python = ">=3.9"
-license = {file = "LICENSE"}
+license = "MIT"
+license-files = ["LICENSE"]
+
+[project.urls]
+Homepage = "https://github.com/prateek121/enterprise-pqc-migration"
+Issues = "https://github.com/prateek121/enterprise-pqc-migration/issues"
+Releases = "https://github.com/prateek121/enterprise-pqc-migration/releases"
+
+[project.optional-dependencies]
+mcp = ["mcp>=1.30,<2"]
 
 [project.scripts]
+pqc-review-mcp = "enterprise_pqc_migration.mcp_server:main"
 pqc-review = "enterprise_pqc_migration.migration_review:main"
 pqc-primitive-lab = "enterprise_pqc_migration.primitive_lab:main"
 pqc-tls-lab = "enterprise_pqc_migration.tls_lab:main"
@@ -21,3 +33,7 @@ bypass-selection = true
 "migration_review.py" = "enterprise_pqc_migration/migration_review.py"
 "primitive_lab.py" = "enterprise_pqc_migration/primitive_lab.py"
 "tls_lab.py" = "enterprise_pqc_migration/tls_lab.py"
+"mcp_server.py" = "enterprise_pqc_migration/mcp_server.py"
+
+[tool.hatch.build.targets.sdist]
+include = ["/*.py", "/LICENSE", "/README.md", "/pyproject.toml", "/action.yml", "/AGENTS.md", "/mcp.example.json", "/bundle", "/docs", "/examples", "/node_kem_lab.mjs", "/pki_lab.sh"]

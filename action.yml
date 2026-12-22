@@ -1,5 +1,8 @@
-name: enterprise-pqc-migration
-description: Check post-quantum migration evidence
+name: Enterprise PQC Evidence Review
+description: Check PQC migration evidence and CycloneDX CBOM coverage
+branding:
+  icon: shield
+  color: blue
 inputs:
   inventory:
     description: "Inventory JSON file"
@@ -13,6 +16,9 @@ inputs:
   stage:
     description: "plan, rollout or retire"
     required: true
+  cbom:
+    description: "Optional CycloneDX CBOM JSON file"
+    required: false
   max_days:
     description: "Maximum age in days"
     required: true
@@ -40,6 +46,7 @@ runs:
         INPUT_ARTIFACTS: ${{ inputs.artifacts }}
         INPUT_STAGE: ${{ inputs.stage }}
         INPUT_MAX_DAYS: ${{ inputs.max_days }}
+        INPUT_CBOM: ${{ inputs.cbom }}
         INPUT_AS_OF: ${{ inputs.as_of }}
         FAIL_ON_FINDINGS: ${{ inputs.fail_on_findings }}
       run: |
@@ -51,6 +58,9 @@ runs:
         report=$(mktemp "$RUNNER_TEMP/enterprise-pqc-migration.XXXXXXXX")
         status=0
         args=(--stage "$INPUT_STAGE" --max-days "$INPUT_MAX_DAYS")
+        if [[ -n "$INPUT_CBOM" ]]; then
+          args+=("--cbom=$INPUT_CBOM")
+        fi
         if [[ -n "$INPUT_AS_OF" ]]; then
           args+=(--as-of "$INPUT_AS_OF")
         fi

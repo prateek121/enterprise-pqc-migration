@@ -1,0 +1,15 @@
+[
+  {
+    "scope": "orders/edge-to-origin/pilot",
+    "owner": "Platform PKI",
+    "use": "key_establishment",
+    "target": "X25519MLKEM768",
+    "environment": "staging",
+    "cbom_algorithms": [
+      {
+        "bom-ref": "edge-kex",
+        "name": "X25519"
+      }
+    ]
+  }
+]

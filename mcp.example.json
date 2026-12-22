@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "enterprise-pqc-migration": {
+      "command": "pqc-review-mcp",
+      "args": [
+        "/absolute/path/to/enterprise-pqc-migration/examples/cbom-inventory.json",
+        "/absolute/path/to/enterprise-pqc-migration/examples/evidence.json",
+        "/absolute/path/to/enterprise-pqc-migration/examples/artifacts",
+        "--stage",
+        "plan",
+        "--max-days",
+        "30",
+        "--as-of",
+        "2026-12-08",
+        "--cbom",
+        "/absolute/path/to/enterprise-pqc-migration/examples/cbom.json"
+      ]
+    }
+  }
+}

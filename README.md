@@ -1,5 +1,7 @@
 # Enterprise PQC migration kit
 
+[Install](#install) · [GitHub Actions](#github-actions) · [Local MCP](#local-mcp-server) · [Release files](https://github.com/prateek121/enterprise-pqc-migration/releases/tag/v1.1.0)
+
 Plan, test and review a post-quantum migration for one connection or signing workflow at a time. PKI teams can exercise real algorithms locally; change reviewers can see which systems still lack evidence for a rollout. All included records are synthetic.
 
 ## First five minutes
@@ -12,16 +14,42 @@ python3 migration_review.py examples/inventory.json examples/evidence.json examp
 
 The staging orders connection has four current planning records. The release verifier has none. The command prints both scopes and exits 1 as expected. Change the stage to `rollout` to see the missing interoperability, negative-test, rollback and approval evidence. The sample dates are fixed for repeatability.
 
+## Check a CycloneDX cryptography inventory
+
+Is every algorithm component in a local cryptography bill of materials (CBOM) assigned to a migration scope? Try the included example.
+
+```sh
+python3 migration_review.py examples/cbom-inventory.json examples/evidence.json examples/artifacts --stage plan --max-days 30 --as-of 2026-12-08 --cbom examples/cbom.json
+```
+
+The documented scope passes planning. A second X25519 component, `worker-kex`, has no mapping. The command lists it in `cbom.unmapped` and exits 1. See the [CBOMkit integration and reproducible comparison](docs/cbom.md) for matching rules and limitations.
+
 ## Install
 
 Run the following in a Python 3.9+ virtual environment on Linux or macOS.
 
 ```bash
-python3 -m pip install "git+https://github.com/prateek121/enterprise-pqc-migration.git@v1.0.0"
+python3 -m pip install "https://github.com/prateek121/enterprise-pqc-migration/releases/download/v1.1.0/enterprise_pqc_migration-1.1.0-py3-none-any.whl"
 pqc-review --help
 ```
 
 The wheel also provides `pqc-primitive-lab` and `pqc-tls-lab` for OpenSSL 3.5+. The shell and Node.js labs are in the repository.
+
+## Local MCP server
+
+[Download the MCP bundle](https://github.com/prateek121/enterprise-pqc-migration/releases/download/v1.1.0/enterprise-pqc-migration.mcpb) for a client supporting MCPB 0.4 and the uv runtime. The first launch downloads dependencies. Alternatively, install the stdio command in a Python 3.10+ virtual environment.
+
+```bash
+python3 -m pip install "enterprise-pqc-migration[mcp] @ https://github.com/prateek121/enterprise-pqc-migration/releases/download/v1.1.0/enterprise_pqc_migration-1.1.0-py3-none-any.whl"
+```
+
+Copy [the sample configuration](mcp.example.json) into your client. Set `command` to the absolute path of `pqc-review-mcp` and replace the sample paths with trusted absolute paths. The example fixtures are in the repository. Ask the client to call `review_pqc_evidence` with no arguments.
+
+> Which planning checks are missing and how many scopes are ready?
+
+The bundle asks for an inventory, evidence, artifact directory, stage and age limit. It uses the current UTC date. The stdio example also shows how to supply a CBOM and a fixed fixture date. The result groups gaps by check and reason without returning owners, scope names or artifacts.
+
+The server rereads the configured files locally on each call. It provides no shell, arbitrary path input or network listener. Your client may send tool results to its model. Keep the files in a trusted directory. Treat tool errors as incomplete reviews. Run `python smoke_mcp.py` from the checkout with the installed environment active to test discovery, a real call and an invalid input.
 
 ## GitHub Actions
 
@@ -39,7 +67,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: prateek121/enterprise-pqc-migration@v1.0.0
+      - uses: prateek121/enterprise-pqc-migration@v1.1.0
         id: review
         with:
           inventory: "examples/inventory.json"
@@ -54,6 +82,8 @@ jobs:
           REPORT: ${{ steps.review.outputs.report }}
         run: python3 -m json.tool "$REPORT" > /dev/null
 ```
+
+For CBOM coverage add `cbom: examples/cbom.json` under `with` and use `examples/cbom-inventory.json` as the inventory.
 
 The action runs locally on the runner. Read `steps.review.outputs.report` in a later step in the same job for the JSON file path. Status `0` means clean and `1` means findings. Findings fail the step by default. Set `fail_on_findings: "false"` to continue and inspect `steps.review.outputs.status`. Invalid inputs still fail.
 
@@ -93,3 +123,7 @@ Exit 0 means every supplied scope meets the selected documentary gate. Exit 1 me
 The primitive examples use [FIPS 203 (ML-KEM)](https://csrc.nist.gov/pubs/fips/203/final) and [FIPS 204 (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final). [FIPS 205 (SLH-DSA)](https://csrc.nist.gov/pubs/fips/205/final) defines another signature option. Consult current errata, platform support and the [NIST migration project](https://www.nccoe.nist.gov/projects/migration-post-quantum-cryptography) when choosing production profiles.
 
 Run `python3 -m unittest discover -v` for evidence checks. CI also runs the OpenSSL labs and a [bidirectional Node.js/OpenSSL ML-KEM exchange](docs/primitives.md#exchange-ml-kem-ciphertexts-between-nodejs-and-openssl). MIT licensed.
+
+## Share a workflow
+
+[Report a use case or integration problem](https://github.com/prateek121/enterprise-pqc-migration/issues/new?template=workflow.yml). Include only public links or synthetic examples. No usage telemetry is collected by this tool.

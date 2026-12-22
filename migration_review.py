@@ -75,21 +75,78 @@ def assess(inventory, evidence, directory, stage, today, max_days):
     return rows
 
 
+def cbom_coverage(inventory, document):
+    """Compare explicitly mapped algorithm components in one CycloneDX document."""
+    if (not isinstance(document, dict) or document.get("bomFormat") != "CycloneDX"
+            or document.get("specVersion") not in ("1.6", "1.7")):
+        raise ValueError("expected a CycloneDX 1.6 or 1.7 JSON BOM")
+    metadata = document.get("metadata", {})
+    if not isinstance(metadata, dict):
+        raise ValueError("expected a metadata object")
+    stack = [document]
+    if "component" in metadata:
+        stack.append({"components": [metadata["component"]]})
+    seen = set()
+    observed = set()
+    while stack:
+        children = stack.pop().get("components", [])
+        if not isinstance(children, list):
+            raise ValueError("expected a components array")
+        for component in children:
+            kind = text_field(component, "type")
+            name = text_field(component, "name")
+            if "bom-ref" in component:
+                ref = text_field(component, "bom-ref")
+                if ref in seen:
+                    raise ValueError("duplicate component bom-ref")
+                seen.add(ref)
+            if kind == "cryptographic-asset":
+                asset_type = text_field(component.get("cryptoProperties"), "assetType")
+                if asset_type == "algorithm":
+                    observed.add((text_field(component, "bom-ref"), name))
+            stack.append(component)
+    if not observed:
+        raise ValueError("no algorithm components to review")
+
+    mapped = set()
+    for item in inventory:
+        mappings = item.get("cbom_algorithms", [])
+        if not isinstance(mappings, list):
+            raise ValueError("expected a cbom_algorithms array")
+        for mapping in mappings:
+            mapped.add((text_field(mapping, "bom-ref"), text_field(mapping, "name")))
+
+    def describe(pairs):
+        return [{"bom-ref": ref, "name": name} for ref, name in sorted(pairs)]
+
+    return {"algorithm_count": len(observed), "complete": mapped == observed,
+            "unmapped": describe(observed - mapped),
+            "stale_mappings": describe(mapped - observed)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("inventory", type=Path)
     parser.add_argument("evidence", type=Path)
     parser.add_argument("artifacts", type=Path)
+    parser.add_argument("--cbom", type=Path, help="check mapped CycloneDX algorithm components")
     parser.add_argument("--stage", choices=STAGES, required=True)
     parser.add_argument("--max-days", type=int, required=True)
     parser.add_argument("--as-of", type=date.fromisoformat, default=datetime.now(timezone.utc).date())
     args = parser.parse_args()
     try:
-        result = assess(load(args.inventory), load(args.evidence), args.artifacts, args.stage, args.as_of, args.max_days)
+        inventory = load(args.inventory)
+        result = assess(inventory, load(args.evidence), args.artifacts, args.stage, args.as_of, args.max_days)
+        report = {"stage": args.stage, "results": result}
+        findings = any(not row["ready"] for row in result)
+        if args.cbom is not None:
+            document = json.loads(args.cbom.read_text(encoding="utf-8"))
+            report["cbom"] = cbom_coverage(inventory, document)
+            findings = findings or not report["cbom"]["complete"]
     except (OSError, ValueError, RecursionError) as exc:
         parser.exit(2, f"Input error: {exc}\n")
-    print(json.dumps({"stage": args.stage, "results": result}, indent=2))
-    return int(any(not row["ready"] for row in result))
+    print(json.dumps(report, indent=2))
+    return int(findings)
 
 
 if __name__ == "__main__":
