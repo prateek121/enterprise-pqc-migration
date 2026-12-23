@@ -4,9 +4,20 @@
 
 Plan, test and review a post-quantum migration for one connection or signing workflow at a time. PKI teams can exercise real algorithms locally; change reviewers can see which systems still lack evidence for a rollout. All included records are synthetic.
 
+## Install
+
+Install from [PyPI](https://pypi.org/project/enterprise-pqc-migration/) in a Python 3.9+ virtual environment on Linux or macOS.
+
+```bash
+python3 -m pip install enterprise-pqc-migration
+pqc-review --help
+```
+
+The package also provides `pqc-primitive-lab` and `pqc-tls-lab` for OpenSSL 3.5+. The shell and Node.js labs are in the repository.
+
 ## First five minutes
 
-From this checkout, run the offline evidence review with Python 3.9 or newer:
+The sample files are in this repository. From the checkout, run the offline evidence review with Python 3.9 or newer. If you installed the package, you can replace `python3 migration_review.py` with `pqc-review` in the examples.
 
 ```sh
 python3 migration_review.py examples/inventory.json examples/evidence.json examples/artifacts --stage plan --max-days 30 --as-of 2026-12-08
@@ -24,23 +35,12 @@ python3 migration_review.py examples/cbom-inventory.json examples/evidence.json 
 
 The documented scope passes planning. A second X25519 component, `worker-kex`, has no mapping. The command lists it in `cbom.unmapped` and exits 1. See the [CBOMkit integration and reproducible comparison](docs/cbom.md) for matching rules and limitations.
 
-## Install
-
-Run the following in a Python 3.9+ virtual environment on Linux or macOS.
-
-```bash
-python3 -m pip install "https://github.com/prateek121/enterprise-pqc-migration/releases/download/v1.1.0/enterprise_pqc_migration-1.1.0-py3-none-any.whl"
-pqc-review --help
-```
-
-The wheel also provides `pqc-primitive-lab` and `pqc-tls-lab` for OpenSSL 3.5+. The shell and Node.js labs are in the repository.
-
 ## Local MCP server
 
 [Download the MCP bundle](https://github.com/prateek121/enterprise-pqc-migration/releases/download/v1.1.0/enterprise-pqc-migration.mcpb) for a client supporting MCPB 0.4 and the uv runtime. The first launch downloads dependencies. Alternatively, install the stdio command in a Python 3.10+ virtual environment.
 
 ```bash
-python3 -m pip install "enterprise-pqc-migration[mcp] @ https://github.com/prateek121/enterprise-pqc-migration/releases/download/v1.1.0/enterprise_pqc_migration-1.1.0-py3-none-any.whl"
+python3 -m pip install 'enterprise-pqc-migration[mcp]'
 ```
 
 Copy [the sample configuration](mcp.example.json) into your client. Set `command` to the absolute path of `pqc-review-mcp` and replace the sample paths with trusted absolute paths. The example fixtures are in the repository. Ask the client to call `review_pqc_evidence` with no arguments.
